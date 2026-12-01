@@ -23,7 +23,6 @@
     </change-notes>
 
     <depends>com.intellij.modules.platform</depends>
-    <depends>org.intellij.intelliLang</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <fileType
