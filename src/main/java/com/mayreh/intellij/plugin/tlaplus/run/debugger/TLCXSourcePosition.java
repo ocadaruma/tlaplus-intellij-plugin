@@ -37,7 +37,9 @@ public class TLCXSourcePosition implements XSourcePosition, HighlighterProvider 
 
     @Override
     public int getOffset() {
-        return textRange.getStartOffset();
+        // textRange can be null for breakpoints without a specific range (e.g. expression breakpoints).
+        // -1 means "unknown offset"; navigation falls back to line (see TLCXSourcePositionNavigatable).
+        return textRange == null ? -1 : textRange.getStartOffset();
     }
 
     @Override
