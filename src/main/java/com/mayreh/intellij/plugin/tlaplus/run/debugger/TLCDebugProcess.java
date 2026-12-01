@@ -306,7 +306,10 @@ public class TLCDebugProcess extends XDebugProcess {
 
     private static void focusFramesTab(XDebugSession session) {
         ApplicationManager.getApplication().invokeLater(() -> {
-            RunnerLayoutUi ui = session.getRunContentDescriptor().getRunnerLayoutUi();
+            // Use XDebugSession#getUI instead of XDebugSession#getRunContentDescriptor:
+            // the latter is deprecated, and the new split-mode debugger logs a platform error
+            // (surfaced as a plugin exception) when it is called.
+            RunnerLayoutUi ui = session.getUI();
             if (ui == null) {
                 return;
             }
