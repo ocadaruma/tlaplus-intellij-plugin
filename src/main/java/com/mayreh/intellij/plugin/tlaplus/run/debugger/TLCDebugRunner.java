@@ -60,7 +60,7 @@ public class TLCDebugRunner extends AsyncProgramRunner {
 
             RunContentDescriptor descriptor;
             try {
-                descriptor = XDebuggerManager
+                XDebugSession session = XDebuggerManager
                         .getInstance(executionEnvironment.getProject())
                         .startSession(executionEnvironment, new XDebugProcessStarter() {
                             @Override
@@ -88,7 +88,8 @@ public class TLCDebugRunner extends AsyncProgramRunner {
                                 ServerConnection serverConnection = ServerConnection.create(port, receiver);
                                 return new TLCDebugProcess(session, messageQueue, serverConnection, executionResult);
                             }
-                        }).getRunContentDescriptor();
+                        });
+                descriptor = getRunContentDescriptor(session);
             } catch (Exception e) {
                 promise.setError(e);
                 return;
@@ -96,5 +97,25 @@ public class TLCDebugRunner extends AsyncProgramRunner {
             promise.setResult(descriptor);
         });
         return promise;
+    }
+
+    /**
+     * Since the split debugger (2026.x), {@link XDebugSession#getRunContentDescriptor()} is deprecated
+     * and the platform logs an error (surfaced as a plugin exception) when it is called.
+     * The platform itself returns the session's mock RunContentDescriptor to runners
+     * (XDebuggerManagerImpl creates XSessionStartedResult with it),
+     * so use that directly when it is available, falling back to the old API on earlier IDEs.
+     */
+    private static @NotNull RunContentDescriptor getRunContentDescriptor(XDebugSession session) {
+        try {
+            java.lang.reflect.Method m = session.getClass().getMethod("getMockRunContentDescriptorIfInitialized");
+            Object descriptor = m.invoke(session);
+            if (descriptor instanceof RunContentDescriptor) {
+                return (RunContentDescriptor) descriptor;
+            }
+        } catch (Throwable ignored) {
+            // not available on IDEs before 2026.x
+        }
+        return session.getRunContentDescriptor();
     }
 }
